@@ -1,25 +1,25 @@
 package com.example.sistemabibliotecaspring.service;
 
+import com.example.sistemabibliotecaspring.exception.RecursoNaoAutenticadoException;
+import com.example.sistemabibliotecaspring.model.Usuario;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
-import javax.crypto.SecretKey;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
-import com.example.sistemabibliotecaspring.exception.RecursoNaoAutenticadoException;
-import com.example.sistemabibliotecaspring.model.Usuario;
-
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.ExpiredJwtException;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
-import io.jsonwebtoken.security.SignatureException;
-
-
-@Component
+@Service
 public class TokenService {
+    private static final Logger log = LoggerFactory.getLogger(TokenService.class);
     protected final SecretKey secretKey;
 
     public TokenService(@Value("${jwt.secret-code}") String secret) {
@@ -43,18 +43,16 @@ public class TokenService {
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
-        } catch (SignatureException e) {
-            throw new RecursoNaoAutenticadoException("Token inválido", e);
         } catch (ExpiredJwtException e) {
-            throw new RecursoNaoAutenticadoException("Token expirado", e);
+            log.debug(e.getMessage());
+            throw new RecursoNaoAutenticadoException("Token inválido", e);
+        } catch (JwtException | IllegalArgumentException e) {
+            log.warn(e.getMessage());
+            throw new RecursoNaoAutenticadoException("Token inválido", e);
         }
     }
 
     public String extrairSubject(String token) {
         return obterClaims(token).getSubject();
-    }
-
-    public boolean isTokenExpirado(String token) {
-        return obterClaims(token).getExpiration().before(new Date());
     }
 }

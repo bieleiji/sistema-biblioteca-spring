@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -44,15 +45,27 @@ public class SegurancaJwtIT {
 
     @Value ("${jwt.secret-code}") String secret;
 
+    private final String EMAIL = "email@example.com";
+    private final String SENHA = "senha";
+
     private void adicionarUsuarioTeste(Role role) {
         usuariosRepository.save(
                 new Usuario(
                         "Usuario Teste",
-                        "email@example.com",
-                        passwordEncoder.encode("senha"),
+                        EMAIL,
+                        passwordEncoder.encode(SENHA),
                         role
                 )
         );
+    }
+
+    private String getCorpoJSONLogin() {
+        return """
+        {
+            "email":"%s",
+            "senha":"%s"
+        }
+        """.formatted(EMAIL, SENHA);
     }
 
     @BeforeEach
@@ -63,9 +76,24 @@ public class SegurancaJwtIT {
     }
 
     private String getTokenUsuarioTeste(TokenService tokenService) {
-        Optional<Usuario> usuario = usuariosRepository.findByEmail("email@example.com");
+        Optional<Usuario> usuario = usuariosRepository.findByEmail(EMAIL);
         if(usuario.isPresent()) return tokenService.gerarToken(usuario.get());
         else throw new RecursoNaoEncontradoException("Usuário não encontrado");
+    }
+
+    private TokenService getTokenServiceExpirado() {
+        return new TokenService(secret) {
+            @Override
+            public String gerarToken(Usuario usuario) {
+                return Jwts.builder()
+                        .subject(usuario.getEmail())
+                        .claim("Role", usuario.getRole().toString())
+                        .issuedAt(new Date(System.currentTimeMillis() - 86400000)) // 1 dia atrás
+                        .expiration(new Date(System.currentTimeMillis() - 3600000)) // 1 hora atrás
+                        .signWith(secretKey)
+                        .compact();
+            }
+        };
     }
 
     @Test
@@ -73,8 +101,6 @@ public class SegurancaJwtIT {
         mockMvc.perform(get("/livros"))
                 .andExpect(status().isUnauthorized());
     }
-
-    // resolver problema de teste não passando, depois de resolver problema em JwtAuthenticatorFilter
     
     @Test
     void assinaturaInvalidaDeveRetornar401() throws Exception {
@@ -89,22 +115,12 @@ public class SegurancaJwtIT {
 
     @Test
     void tokenExpiradoDeveRetornar401() throws Exception {
-        TokenService tokenServiceTokenExpirado = new TokenService(secret) {
-            @Override
-            public String gerarToken(Usuario usuario) {
-                return Jwts.builder()
-                        .subject(usuario.getEmail())
-                        .claim("Role", usuario.getRole().toString())
-                        .issuedAt(new Date(System.currentTimeMillis() - 86400000)) // 1 dia atrás
-                        .expiration(new Date(System.currentTimeMillis() - 3600000)) // 1 hora atrás
-                        .signWith(secretKey)
-                        .compact();
-            }
-        };
-        String token = getTokenUsuarioTeste(tokenServiceTokenExpirado);
+        TokenService tokenServiceTokenExpirado = getTokenServiceExpirado();
+
+        String tokenExpirado = getTokenUsuarioTeste(tokenServiceTokenExpirado);
 
         mockMvc.perform(get("/livros")
-                .header("Authorization", "Bearer " + token))
+                .header("Authorization", "Bearer " + tokenExpirado))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -116,8 +132,36 @@ public class SegurancaJwtIT {
         mockMvc.perform(get("/livros")
                 .header("Authorization", "Bearer " + tokenUsuarioExcluido))
                 .andExpect(status().isUnauthorized());
+    }
 
-        adicionarUsuarioTeste(Role.USUARIO);
+    @Test
+    void tokenSemAssinaturaDeveRetornar401() throws Exception {
+        TokenService tokenServiceSemAssinatura = new TokenService(secret) {
+            @Override
+            public String gerarToken(Usuario usuario) {
+                return Jwts.builder()
+                        .subject(usuario.getEmail())
+                        .claim("Role", usuario.getRole().toString())
+                        .issuedAt(new Date())
+                        .expiration(new Date(System.currentTimeMillis() + 86400000))
+                        .compact();
+            }
+        };
+        String tokenNaoAssinado = getTokenUsuarioTeste(tokenServiceSemAssinatura);
+
+        mockMvc.perform(get("/livros")
+                .header("Authorization", "Bearer " + tokenNaoAssinado))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void tokenMalformadoContentTypeValidoDeveRetornar401() throws Exception {
+        mockMvc.perform(get("/livros/1")
+                        .header("Authorization", "Bearer " + "abc"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(content().string("Token inválido"))
+                .andExpect(content().contentTypeCompatibleWith("text/plain;charset=UTF-8"))
+                .andExpect(content().encoding("UTF-8"));
     }
 
     @Test
@@ -125,6 +169,26 @@ public class SegurancaJwtIT {
         mockMvc.perform(get("/usuarios/listar")
                 .header("Authorization", "Bearer " + getTokenUsuarioTeste(tokenService)))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void tokenInvalidoEmRotaPublicaDeveRetornar200() throws Exception {
+        mockMvc.perform(post("/usuarios/login")
+                .header("Authorization", "Bearer " + "abc")
+                        .content(getCorpoJSONLogin()).contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void tokenExpiradoEmRotaPublicaDeveRetornar200() throws Exception {
+        TokenService tokenServiceExpirado = getTokenServiceExpirado();
+
+        String tokenExpirado = getTokenUsuarioTeste(tokenServiceExpirado);
+
+        mockMvc.perform(post("/usuarios/login")
+                        .header("Authorization", "Bearer " + tokenExpirado)
+                        .content(getCorpoJSONLogin()).contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk());
     }
 
     @Test

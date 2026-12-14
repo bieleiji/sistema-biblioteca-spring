@@ -1,31 +1,49 @@
 package com.example.sistemabibliotecaspring.configuration;
 
-import java.io.IOException;
-
+import com.example.sistemabibliotecaspring.exception.RecursoNaoAutenticadoException;
+import com.example.sistemabibliotecaspring.service.TokenService;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.jspecify.annotations.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import com.example.sistemabibliotecaspring.exception.RecursoNaoAutenticadoException;
-import com.example.sistemabibliotecaspring.service.TokenService;
-
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Component
 public class JwtAuthenticatorFilter extends OncePerRequestFilter {
     private final TokenService tokenService;
     private final UsuarioDetailsService usuarioDetailsService;
-    
+    private final List<RequestMatcher> matchers;
+
     public JwtAuthenticatorFilter(TokenService tokenService, UsuarioDetailsService usuarioDetailsService) {
         this.tokenService = tokenService;
         this.usuarioDetailsService = usuarioDetailsService;
+        matchers = SecurityConfig.getRotasPublicas()
+                .stream().map(PathPatternRequestMatcher.withDefaults()::matcher).collect(Collectors.toList());
+    }
+
+    @Override
+    protected boolean shouldNotFilter(@NonNull HttpServletRequest request) {
+        return matchers.stream().anyMatch(matcher -> matcher.matches(request));
+    }
+
+    private void responseErrorMessage(HttpServletResponse response, String message) throws IOException {
+        String contentType = "text/plain;charset=UTF-8";
+
+        response.setContentType(contentType);
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.getWriter().write(message);
     }
 
     @Override
@@ -37,7 +55,7 @@ public class JwtAuthenticatorFilter extends OncePerRequestFilter {
             return;
         }
 
-        token = token.replace("Bearer ", "");
+        token = token.substring(7);
 
         try {
             String email = tokenService.extrairSubject(token);
@@ -47,9 +65,12 @@ public class JwtAuthenticatorFilter extends OncePerRequestFilter {
                     new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
 
             SecurityContextHolder.getContext().setAuthentication(usernamePasswordAuthenticationToken);
-        } catch (RecursoNaoAutenticadoException | UsernameNotFoundException e) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.getWriter().write(e.getMessage());
+        } catch (RecursoNaoAutenticadoException _) {
+            responseErrorMessage(response, "Token inválido");
+            return;
+        } catch (UsernameNotFoundException e) {
+            logger.warn(e.getMessage());
+            responseErrorMessage(response, "Token inválido");
             return;
         }
 
