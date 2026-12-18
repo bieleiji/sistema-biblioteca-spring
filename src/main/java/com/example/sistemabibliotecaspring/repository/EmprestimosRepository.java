@@ -12,6 +12,7 @@ import java.util.Optional;
 
 @Repository
 public interface EmprestimosRepository extends JpaRepository<Emprestimo, Long> {
+    Optional<Emprestimo> findEmprestimoByUsuarioAndLivroAndDevolvido(Usuario usuario, Livro livro, boolean devolvido);
     Optional<Emprestimo> findEmprestimoByUsuarioAndLivroAndDevolvidoIsFalse(Usuario usuario, Livro livro);
     Page<Emprestimo> findEmprestimosByUsuario(Usuario usuario, Pageable pageable);
     Page<Emprestimo> findEmprestimosByUsuarioAndDevolvido(Usuario usuario, boolean devolvido, Pageable pageable);

@@ -26,6 +26,11 @@ public class Livro {
         this.nome = nome;
     }
 
+    public Livro(String nome, boolean emprestado) {
+        this.nome = nome;
+        this.emprestado = emprestado;
+    }
+
     public Livro(Long id, String nome, boolean emprestado) {
         this.id = id;
         this.nome = nome;
