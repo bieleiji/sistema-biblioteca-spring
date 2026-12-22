@@ -29,12 +29,12 @@ public class LivrosServiceTest {
     @InjectMocks
     private LivrosService livrosService;
 
-    private final int PAGE = 0;
-    private final int SIZE = 10;
+    private static final int PAGE = 0;
+    private static final int SIZE = 10;
 
-    private final long ID = 1L;
+    private static final long ID = 1L;
 
-    private final String TITULO = "Senhor dos Aneis";
+    private static final String TITULO = "Senhor dos Aneis";
 
     // =================================================================================================================
     // getLivros()
@@ -151,7 +151,7 @@ public class LivrosServiceTest {
         LivroRequest livroRequest = new LivroRequest(TITULO);
 
          when(authentication.getAuthorities())
-                 .thenAnswer(invocation ->
+                 .thenAnswer(_ ->
                          List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
 
         livrosService.salvarLivro(livroRequest, authentication);
@@ -181,7 +181,7 @@ public class LivrosServiceTest {
         Authentication authentication = mock(Authentication.class);
         LivroRequest livroRequest = new LivroRequest();
 
-        when(authentication.getAuthorities()).thenAnswer(invocation -> List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+        when(authentication.getAuthorities()).thenAnswer(_ -> List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
         when(livrosRepository.findById(ID)).thenReturn(Optional.empty());
 
         assertThrows(RecursoNaoEncontradoException.class,
@@ -194,7 +194,7 @@ public class LivrosServiceTest {
         Authentication authentication = mock(Authentication.class);
         LivroRequest livroRequest = new LivroRequest(TITULO);
 
-        when(authentication.getAuthorities()).thenAnswer(invocation -> List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+        when(authentication.getAuthorities()).thenAnswer(_ -> List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
         when(livrosRepository.findById(ID)).thenReturn(Optional.of(new Livro(ID, "Nome Antigo", false)));
 
         livrosService.atualizarLivro(ID, livroRequest, authentication);
@@ -221,7 +221,7 @@ public class LivrosServiceTest {
     public void deletarLivroTestLivroNaoEncontrado() {
         Authentication authentication = mock(Authentication.class);
 
-        when(authentication.getAuthorities()).thenAnswer(invocation -> List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+        when(authentication.getAuthorities()).thenAnswer(_ -> List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
         when(livrosRepository.existsById(ID)).thenReturn(false);
 
         assertThrows(RecursoNaoEncontradoException.class,
@@ -233,7 +233,7 @@ public class LivrosServiceTest {
     public void deletarLivroSucesso() {
         Authentication authentication = mock(Authentication.class);
 
-        when(authentication.getAuthorities()).thenAnswer(invocation -> List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
+        when(authentication.getAuthorities()).thenAnswer(_ -> List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
         when(livrosRepository.existsById(ID)).thenReturn(true);
 
         livrosService.deletarLivro(ID, authentication);

@@ -1,11 +1,11 @@
 package com.example.sistemabibliotecaspring.service;
 
+import com.example.sistemabibliotecaspring.dto.livroDTO.request.LivroRequest;
 import com.example.sistemabibliotecaspring.dto.livroDTO.response.LivroResponse;
 import com.example.sistemabibliotecaspring.exception.RecursoNaoAutorizadoException;
 import com.example.sistemabibliotecaspring.exception.RecursoNaoEncontradoException;
 import com.example.sistemabibliotecaspring.model.Livro;
 import com.example.sistemabibliotecaspring.repository.LivrosRepository;
-import com.example.sistemabibliotecaspring.dto.livroDTO.request.LivroRequest;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class LivrosService {
     private final LivrosRepository livrosRepository;
+    private static final String ROLE_ADMIN = "ROLE_ADMIN";
 
     public LivrosService(LivrosRepository livrosRepository)  {
         this.livrosRepository = livrosRepository;
@@ -47,15 +48,20 @@ public class LivrosService {
         return ResponseEntity.status(HttpStatus.OK).body(new LivroResponse(livro));
     }
 
+    private boolean usuarioEhAdmin(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals(ROLE_ADMIN));
+    }
+
     public ResponseEntity<Livro> salvarLivro(LivroRequest livroRequest, Authentication authentication) {
-        if(!authentication.getAuthorities().toString().contains("ROLE_ADMIN"))
+        if(!usuarioEhAdmin(authentication))
             throw new RecursoNaoAutorizadoException("Apenas ADMINs podem acrescentar livros ao repositório");
 
         return ResponseEntity.status(HttpStatus.CREATED).body(livrosRepository.save(new Livro(livroRequest.getNome())));
     }
 
     public ResponseEntity<Livro> atualizarLivro(long id, LivroRequest livroRequest, Authentication authentication) {
-        if(!authentication.getAuthorities().toString().contains("ROLE_ADMIN"))
+        if(!usuarioEhAdmin(authentication))
             throw new RecursoNaoAutorizadoException("Apenas ADMINs podem alterar livros no repositório");
 
 
@@ -71,13 +77,13 @@ public class LivrosService {
     }
 
     public ResponseEntity<String> deletarLivro(long id, Authentication authentication) {
-        if(!authentication.getAuthorities().toString().contains("ROLE_ADMIN"))
+        if(!usuarioEhAdmin(authentication))
             throw new RecursoNaoAutorizadoException("Apenas ADMINs podem deletar livros no repositório");
 
         if(!livrosRepository.existsById(id))
             throw new RecursoNaoEncontradoException("livro não encontrado");
-        else
-            livrosRepository.deleteById(id);
+
+        livrosRepository.deleteById(id);
 
         return ResponseEntity.status(HttpStatus.OK).body("Livro deletado com sucesso");
     }

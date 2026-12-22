@@ -18,6 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 
@@ -47,6 +48,7 @@ public class EmprestimosService {
         return paginaOriginal.map(EmprestimoResponse::new);
     }
 
+    @Transactional
     public ResponseEntity<EmprestimoResponse> emprestarLivro(Authentication authentication, EmprestimoRequest emprestimoRequest) {
         String email = authentication.getName();
 
@@ -59,15 +61,15 @@ public class EmprestimosService {
         if (livro.isEmprestado())
             throw new RecursoEmConflitoException("livro já foi emprestado");
 
-        else {
-            livro.setEmprestado(true);
-            return ResponseEntity.status(HttpStatus.CREATED).body(new EmprestimoResponse(
-                    emprestimosRepository.save(new Emprestimo(usuario, livro, LocalDate.now(), false))
-            ));
-        }
+        livro.setEmprestado(true);
+        return ResponseEntity.status(HttpStatus.CREATED).body(new EmprestimoResponse(
+                emprestimosRepository.save(new Emprestimo(usuario, livro, LocalDate.now(), false))
+        ));
+
     }
 
-        public ResponseEntity<EmprestimoResponse> devolverLivro(Authentication authentication, EmprestimoRequest emprestimoRequest) {
+    @Transactional
+    public ResponseEntity<EmprestimoResponse> devolverLivro(Authentication authentication, EmprestimoRequest emprestimoRequest) {
         String email = authentication.getName();
 
         Usuario usuario = usuariosRepository.findByEmail(email)

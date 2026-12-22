@@ -50,8 +50,8 @@ public class EmprestimoFluxoIT {
     @Autowired
     TokenService tokenService;
 
-    private final String EMAIL = "teste@example.com";
-    private final String NOME_LIVRO = "Livro Teste";
+    private static final String EMAIL = "teste@example.com";
+    private static final String NOME_LIVRO = "Livro Teste";
 
     private void mockarUsuario() {
         Usuario usuario = new Usuario(
