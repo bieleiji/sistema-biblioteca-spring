@@ -29,7 +29,7 @@ public class JwtAuthenticatorFilter extends OncePerRequestFilter {
     public JwtAuthenticatorFilter(TokenService tokenService, UsuarioDetailsService usuarioDetailsService) {
         this.tokenService = tokenService;
         this.usuarioDetailsService = usuarioDetailsService;
-        matchers = SecurityConfig.getRotasPublicas()
+        matchers = SecurityConfig.getRotasSemFiltro()
                 .stream().map(PathPatternRequestMatcher.withDefaults()::matcher).collect(Collectors.toList());
     }
 

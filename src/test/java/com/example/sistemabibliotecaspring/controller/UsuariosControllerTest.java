@@ -56,13 +56,13 @@ public class UsuariosControllerTest {
     @MockitoBean
     public JwtAuthenticatorFilter jwtAuthenticatorFilter;
 
-    private final String NOME = "Gabriel";
-    private final String SENHA = "1234";
-    private final String SENHA_CRIPTOGRAFADA = "1234Criptografado";
-    private final String EMAIL = "teste@gmail.com";
-    private final String TOKEN = "tokenTeste";
-    private final Role ROLE_USUARIO = Role.USUARIO;
-    private final Role ROLE_ADMIN = Role.ADMIN;
+    private static final String NOME = "Gabriel";
+    private static final String SENHA = "1234";
+    private static final String SENHA_CRIPTOGRAFADA = "1234Criptografado";
+    private static final String EMAIL = "teste@gmail.com";
+    private static final String TOKEN = "tokenTeste";
+    private static final Role ROLE_USUARIO = Role.USUARIO;
+    private static final Role ROLE_ADMIN = Role.ADMIN;
 
 
     /////////////////////////////////////////////////////////////////////////////////

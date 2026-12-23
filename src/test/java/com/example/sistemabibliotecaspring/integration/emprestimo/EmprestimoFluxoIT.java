@@ -1,4 +1,4 @@
-package com.example.sistemabibliotecaspring.integration;
+package com.example.sistemabibliotecaspring.integration.emprestimo;
 
 import com.example.sistemabibliotecaspring.exception.RecursoNaoEncontradoException;
 import com.example.sistemabibliotecaspring.model.Emprestimo;

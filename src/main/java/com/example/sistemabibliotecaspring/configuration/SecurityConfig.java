@@ -30,6 +30,14 @@ public class SecurityConfig {
         return List.of(ROTAS_PUBLICAS);
     }
 
+    public static List<String> getRotasSemFiltro() {
+        String[] rotasSemFiltro = {
+                "/usuarios/login"
+        };
+
+        return List.of(rotasSemFiltro);
+    }
+
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();

@@ -1,9 +1,9 @@
 package com.example.sistemabibliotecaspring.service;
 
 import com.example.sistemabibliotecaspring.dto.usuarioDTO.request.AtualizarUsuarioRequest;
-import com.example.sistemabibliotecaspring.dto.usuarioDTO.response.AtualizarUsuarioResponse;
 import com.example.sistemabibliotecaspring.dto.usuarioDTO.request.LogarUsuarioRequest;
 import com.example.sistemabibliotecaspring.dto.usuarioDTO.request.SalvarUsuarioRequest;
+import com.example.sistemabibliotecaspring.dto.usuarioDTO.response.AtualizarUsuarioResponse;
 import com.example.sistemabibliotecaspring.exception.RecursoEmConflitoException;
 import com.example.sistemabibliotecaspring.exception.RecursoNaoAutenticadoException;
 import com.example.sistemabibliotecaspring.exception.RecursoNaoAutorizadoException;
@@ -41,13 +41,13 @@ public class UsuariosServiceTest {
     @InjectMocks
     private UsuariosService usuariosService;
 
-    private final String SENHA = "senha";
-    private final String SENHA_CRIPTOGRAFADA = "senhaCriptografada";
-    private final String EMAIL = "email@gmail.com";
-    private final String NOME = "nome";
-    private final String TOKEN = "token";
+    private static final String SENHA = "senha";
+    private static final String SENHA_CRIPTOGRAFADA = "senhaCriptografada";
+    private static final String EMAIL = "email@gmail.com";
+    private static final String NOME = "nome";
+    private static final String TOKEN = "token";
 
-    private final Role ROLE_ADMIN = Role.ADMIN;
+    private static final Role ROLE_ADMIN = Role.ADMIN;
 
     // =================================================================================================================
     // salvarUsuario()
@@ -72,6 +72,7 @@ public class UsuariosServiceTest {
 
         when(salvarUsuarioRequest.getEmail()).thenReturn(EMAIL);
         when(usuariosRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
+        when(authentication.isAuthenticated()).thenReturn(true);
         when(authentication.getAuthorities())
                 .thenAnswer(invocation ->
                         List.of(new SimpleGrantedAuthority("ROLE_USUARIO")));
@@ -94,6 +95,7 @@ public class UsuariosServiceTest {
         when(salvarUsuarioRequest.getRole()).thenReturn(Role.ADMIN);
         when(usuariosRepository.findByEmail(EMAIL)).thenReturn(Optional.empty());
         when(usuariosRepository.save(usuario)).thenReturn(usuario);
+        when(authentication.isAuthenticated()).thenReturn(true);
         when(authentication.getAuthorities())
                 .thenAnswer(invocation ->
                         List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
@@ -178,7 +180,7 @@ public class UsuariosServiceTest {
         when(authentication.getName()).thenReturn(EMAIL);
         when(usuariosRepository.findByEmail(EMAIL)).thenReturn(Optional.of(usuario));
         when(authentication.getAuthorities())
-                .thenAnswer(invocation ->
+                .thenAnswer(            invocation ->
                         List.of(new SimpleGrantedAuthority("ROLE_USUARIO")));
         when(atualizarUsuarioRequest.getRole()).thenReturn(Role.ADMIN);
 

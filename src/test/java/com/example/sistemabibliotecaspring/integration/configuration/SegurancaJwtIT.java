@@ -1,4 +1,4 @@
-package com.example.sistemabibliotecaspring.integration;
+package com.example.sistemabibliotecaspring.integration.configuration;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
