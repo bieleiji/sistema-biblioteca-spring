@@ -82,7 +82,7 @@ public class EmprestimosService {
                 .findEmprestimoByUsuarioAndLivroAndDevolvidoIsFalse(usuario,livro)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("emprestimo não encontrado"));
 
-        emprestimo.setData_devolucao(LocalDate.now());
+        emprestimo.setDataDevolucao(LocalDate.now());
         emprestimo.setDevolvido(true);
         livro.setEmprestado(false);
         return ResponseEntity.status(HttpStatus.OK).body(

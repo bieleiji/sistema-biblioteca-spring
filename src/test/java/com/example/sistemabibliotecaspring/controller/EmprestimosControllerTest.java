@@ -285,7 +285,7 @@ public class EmprestimosControllerTest {
                 true
         );
 
-        emprestimoExample.setData_devolucao(data_devolucao);
+        emprestimoExample.setDataDevolucao(data_devolucao);
 
         when(emprestimosService.devolverLivro(any(), any(EmprestimoRequest.class)))
                 .thenReturn(ResponseEntity.status(HttpStatus.OK).body(new EmprestimoResponse(emprestimoExample)));

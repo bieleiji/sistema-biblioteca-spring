@@ -180,7 +180,7 @@ public class EmprestimosServiceTest {
         verify(emprestimosRepository).save(emprestimo);
 
         assertTrue(emprestimo.isDevolvido());
-        assertEquals(LocalDate.now(), emprestimo.getData_devolucao());
+        assertEquals(LocalDate.now(), emprestimo.getDataDevolucao());
         assertFalse(livro.isEmprestado());
     }
 

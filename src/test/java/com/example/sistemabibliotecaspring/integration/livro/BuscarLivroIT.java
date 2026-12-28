@@ -1,0 +1,93 @@
+package com.example.sistemabibliotecaspring.integration.livro;
+
+import com.example.sistemabibliotecaspring.exception.RecursoNaoEncontradoException;
+import com.example.sistemabibliotecaspring.model.Livro;
+import com.example.sistemabibliotecaspring.model.Role;
+import com.example.sistemabibliotecaspring.model.Usuario;
+import com.example.sistemabibliotecaspring.repository.LivrosRepository;
+import com.example.sistemabibliotecaspring.repository.UsuariosRepository;
+import com.example.sistemabibliotecaspring.service.TokenService;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import java.util.List;
+
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+    public class BuscarLivroIT {
+    @Autowired
+    MockMvc mockMvc;
+
+    @Autowired
+    LivrosRepository livrosRepository;
+
+    @Autowired
+    UsuariosRepository usuariosRepository;
+
+    @Autowired
+    PasswordEncoder passwordEncoder;
+
+    @Autowired
+    TokenService tokenService;
+
+    private static final String EMAIL = "test@example.com";
+    private static final String NOME_LIVRO_1 = "As Tranças de um Careca";
+    private static final String NOME_LIVRO_2 = "As 8 Horas em que Não Existo";
+    private static final String NOME_LIVRO_3 = "Bimbimbambam";
+
+    @BeforeEach
+    void setUp() {
+        List<Livro> livros = List.of(
+                new Livro(NOME_LIVRO_1),
+                new Livro(NOME_LIVRO_2),
+                new Livro(NOME_LIVRO_3)
+        );
+        livrosRepository.saveAll(livros);
+
+        usuariosRepository.save(new Usuario(
+                "Carlinhos",
+                EMAIL,
+                passwordEncoder.encode("senha"),
+                Role.USUARIO
+        ));
+    }
+
+    @AfterEach
+    void cleanUp() {
+        usuariosRepository.deleteAll();
+        livrosRepository.deleteAll();
+    }
+
+    private Usuario getUsuario() {
+        return usuariosRepository.findByEmail(EMAIL)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuario não encontrado"));
+    }
+
+    @Test
+    void filtroPorTituloDeveRetornarSomenteCorrespondentesIgnorandoCaixa() throws Exception {
+        mockMvc.perform(get("/livros")
+                        .param("titulo", "aS")
+                .header("Authorization", "Bearer " + tokenService.gerarToken(getUsuario()))
+        )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.PageImpl.totalElements").value(2))
+                .andExpect(jsonPath("$.PageImpl.content[*].nome",
+                        containsInAnyOrder(NOME_LIVRO_1, NOME_LIVRO_2)
+                ));
+    }
+}

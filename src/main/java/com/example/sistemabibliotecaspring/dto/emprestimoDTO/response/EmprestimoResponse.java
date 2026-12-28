@@ -12,8 +12,8 @@ public class EmprestimoResponse {
     private long id;
     private UsuarioResponse usuarioResponse;
     private LivroResponse livroResponse;
-    private LocalDate data_emprestimo;
-    private LocalDate data_devolucao;
+    private LocalDate dataEmprestimo;
+    private LocalDate dataDevolucao;
     private boolean devolvido;
 
     public EmprestimoResponse() {}
@@ -22,18 +22,18 @@ public class EmprestimoResponse {
         this.id = emprestimo.getId();
         this.usuarioResponse = new UsuarioResponse(emprestimo.getUsuario());
         this.livroResponse = new LivroResponse(emprestimo.getLivro());
-        this.data_emprestimo = emprestimo.getData_emprestimo();
-        this.data_devolucao = emprestimo.getData_devolucao();
+        this.dataEmprestimo = emprestimo.getDataEmprestimo();
+        this.dataDevolucao = emprestimo.getDataDevolucao();
         this.devolvido = emprestimo.isDevolvido();
     }
 
     public EmprestimoResponse(long id, UsuarioResponse usuarioResponse, LivroResponse livroResponse,
-                              LocalDate data_emprestimo, LocalDate data_devolucao, boolean devolvido) {
+                              LocalDate dataEmprestimo, LocalDate dataDevolucao, boolean devolvido) {
         this.id = id;
         this.usuarioResponse = usuarioResponse;
         this.livroResponse = livroResponse;
-        this.data_emprestimo = data_emprestimo;
-        this.data_devolucao = data_devolucao;
+        this.dataEmprestimo = dataEmprestimo;
+        this.dataDevolucao = dataDevolucao;
         this.devolvido = devolvido;
     }
 
@@ -49,12 +49,12 @@ public class EmprestimoResponse {
         return livroResponse;
     }
 
-    public LocalDate getData_emprestimo() {
-        return data_emprestimo;
+    public LocalDate getDataEmprestimo() {
+        return dataEmprestimo;
     }
 
-    public LocalDate getData_devolucao() {
-        return data_devolucao;
+    public LocalDate getDataDevolucao() {
+        return dataDevolucao;
     }
 
     public boolean isDevolvido() {
