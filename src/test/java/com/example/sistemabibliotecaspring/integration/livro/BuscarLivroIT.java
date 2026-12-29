@@ -131,4 +131,42 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
                 .andExpect(jsonPath("$.PageImpl.content[*].nome",
                         containsInAnyOrder(NOME_LIVRO_2, NOME_LIVRO_3)));
     }
+
+    @Test
+    void filtroPorTituloEEstadoEmprestimoTrueDeveRetornarSomenteCorrespondentes() throws Exception {
+        Livro livro1 = getLivro(NOME_LIVRO_1);
+        Livro livro3 = getLivro(NOME_LIVRO_3);
+
+        livro1.setEmprestado(true);
+        livro3.setEmprestado(true);
+
+        livrosRepository.saveAll(List.of(livro1, livro3));
+
+        mockMvc.perform(get("/livros")
+                .param("titulo", "aS")
+                .param("ehEmprestado", "true")
+                .header("Authorization", "Bearer " + tokenService.gerarToken(getUsuario()))
+        )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.PageImpl.totalElements").value(1))
+                .andExpect(jsonPath("$.PageImpl.content[0].nome").value(NOME_LIVRO_1));
+    }
+
+    @Test
+    void filtroPorTituloEEstadoEmprestimoFalseDeveRetornarSomenteCorrespondentes() throws Exception {
+        Livro livro2 = getLivro(NOME_LIVRO_2);
+
+        livro2.setEmprestado(true);
+
+        livrosRepository.save(livro2);
+
+        mockMvc.perform(get("/livros")
+                .param("titulo", "aS")
+                .param("ehEmprestado", "false")
+                .header("Authorization", "Bearer " + tokenService.gerarToken(getUsuario()))
+        )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.PageImpl.totalElements").value(1))
+                .andExpect(jsonPath("$.PageImpl.content[0].nome").value(NOME_LIVRO_1));
+    }
 }
