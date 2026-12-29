@@ -13,11 +13,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
 
 import java.util.List;
 
@@ -78,6 +76,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuario não encontrado"));
     }
 
+    private Livro getLivro(String titulo) {
+        return livrosRepository.findByNomeContainingIgnoreCase(titulo)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Livro não encontrado"));
+    }
+
     @Test
     void filtroPorTituloDeveRetornarSomenteCorrespondentesIgnorandoCaixa() throws Exception {
         mockMvc.perform(get("/livros")
@@ -89,5 +92,43 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
                 .andExpect(jsonPath("$.PageImpl.content[*].nome",
                         containsInAnyOrder(NOME_LIVRO_1, NOME_LIVRO_2)
                 ));
+    }
+
+    @Test
+    void filtroPorEstadoEmprestimoTrueDeveRetornarSomenteCorrespondentes() throws Exception {
+        Livro livro1 = getLivro(NOME_LIVRO_1);
+        Livro livro2 = getLivro(NOME_LIVRO_3);
+
+        livro1.setEmprestado(true);
+        livro2.setEmprestado(true);
+
+        livrosRepository.saveAll(List.of(livro1, livro2));
+
+        mockMvc.perform(get("/livros")
+                .param("ehEmprestado", "true")
+                .header("Authorization", "Bearer " + tokenService.gerarToken(getUsuario()))
+        )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.PageImpl.totalElements").value(2))
+                .andExpect(jsonPath("$.PageImpl.content[*].nome",
+                        containsInAnyOrder(NOME_LIVRO_1, NOME_LIVRO_3)));
+    }
+
+    @Test
+    void filtroPorEstadoEmprestimoFalseDeveRetornarSomenteCorrespondentes() throws Exception {
+        Livro livro = getLivro(NOME_LIVRO_1);
+
+        livro.setEmprestado(true);
+
+        livrosRepository.save(livro);
+
+        mockMvc.perform(get("/livros")
+                .param("ehEmprestado", "false")
+                .header("Authorization", "Bearer " + tokenService.gerarToken(getUsuario()))
+        )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.PageImpl.totalElements").value(2))
+                .andExpect(jsonPath("$.PageImpl.content[*].nome",
+                        containsInAnyOrder(NOME_LIVRO_2, NOME_LIVRO_3)));
     }
 }
