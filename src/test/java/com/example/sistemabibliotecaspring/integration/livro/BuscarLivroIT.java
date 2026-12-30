@@ -16,6 +16,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.List;
 
@@ -27,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-    public class BuscarLivroIT {
+public class BuscarLivroIT {
     @Autowired
     MockMvc mockMvc;
 
@@ -168,5 +169,34 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.PageImpl.totalElements").value(1))
                 .andExpect(jsonPath("$.PageImpl.content[0].nome").value(NOME_LIVRO_1));
+    }
+
+    private ResultActions performGetLivrosWithPageAndSizeParamsAndDoTests(Integer page, Integer size, String... titulos) throws Exception {
+        return mockMvc.perform(get("/livros")
+                .param("page", page.toString())
+                .param("size", size.toString())
+                .header("Authorization", "Bearer " + tokenService.gerarToken(getUsuario()))
+        )
+                 .andExpect(status().isOk())
+                 .andExpect(jsonPath("$.PageImpl.numberOfElements").value(titulos.length))
+                 .andExpect(jsonPath("$.PageImpl.content[*].nome",
+                         containsInAnyOrder(titulos)));
+    }
+
+    @Test
+    void paginacaoDeDadosDeveRetornarTodosEmPaginasDiferentes() throws Exception {
+        int size = 2;
+        long totalElements = livrosRepository.count();
+        long totalPages = Math.ceilDiv(totalElements, size);
+
+        ResultActions resultActions =
+                performGetLivrosWithPageAndSizeParamsAndDoTests(0, size, NOME_LIVRO_1, NOME_LIVRO_2);
+
+        resultActions
+                .andExpect(jsonPath("$.PageImpl.totalPages").value(totalPages))
+                .andExpect(jsonPath("$.PageImpl.totalElements").value(totalElements));
+
+        performGetLivrosWithPageAndSizeParamsAndDoTests(1, size, NOME_LIVRO_3);
+
     }
 }

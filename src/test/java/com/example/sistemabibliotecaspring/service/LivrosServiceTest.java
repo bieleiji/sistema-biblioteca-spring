@@ -12,6 +12,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 
@@ -41,72 +42,72 @@ public class LivrosServiceTest {
     // =================================================================================================================
 
     @Test
-    public void getLivrosTestSemFiltro() {
-        when(livrosRepository.findAll(PageRequest.of(PAGE, SIZE)))
+    void getLivrosTestSemFiltro() {
+        when(livrosRepository.findAll(PageRequest.of(PAGE, SIZE).withSort(Sort.Direction.ASC, "id")))
                 .thenReturn(new PageImpl<>(List.of()));
 
         livrosService.getLivros(PAGE,SIZE,null,null);
 
-        verify(livrosRepository).findAll(PageRequest.of(PAGE, SIZE));
+        verify(livrosRepository).findAll(PageRequest.of(PAGE, SIZE).withSort(Sort.Direction.ASC, "id"));
     }
 
     @Test
-    public void getLivrosTestComFiltroEmprestimoTrue() {
-        when(livrosRepository.findByEmprestado(true, PageRequest.of(PAGE, SIZE)))
+    void getLivrosTestComFiltroEmprestimoTrue() {
+        when(livrosRepository.findByEmprestado(true, PageRequest.of(PAGE, SIZE).withSort(Sort.Direction.ASC, "id")))
                 .thenReturn(new PageImpl<>(List.of()));
 
         livrosService.getLivros(PAGE,SIZE,null,true);
 
-        verify(livrosRepository).findByEmprestado(true, PageRequest.of(PAGE, SIZE));
+        verify(livrosRepository).findByEmprestado(true, PageRequest.of(PAGE, SIZE).withSort(Sort.Direction.ASC, "id"));
     }
 
     @Test
-    public void getLivrosTestComFiltroEmprestimoFalse() {
-        when(livrosRepository.findByEmprestado(false, PageRequest.of(PAGE, SIZE)))
+    void getLivrosTestComFiltroEmprestimoFalse() {
+        when(livrosRepository.findByEmprestado(false, PageRequest.of(PAGE, SIZE).withSort(Sort.Direction.ASC, "id")))
                 .thenReturn(new PageImpl<>(List.of()));
 
         livrosService.getLivros(PAGE,SIZE,null,false);
 
-        verify(livrosRepository).findByEmprestado(false, PageRequest.of(PAGE, SIZE));
+        verify(livrosRepository).findByEmprestado(false, PageRequest.of(PAGE, SIZE).withSort(Sort.Direction.ASC, "id"));
     }
 
     @Test
-    public void getLivrosTestComFiltroTitulo() {
-        when(livrosRepository.findByNomeContainingIgnoreCase(TITULO,PageRequest.of(PAGE, SIZE)))
+    void getLivrosTestComFiltroTitulo() {
+        when(livrosRepository.findByNomeContainingIgnoreCase(TITULO,PageRequest.of(PAGE, SIZE).withSort(Sort.Direction.ASC, "id")))
                 .thenReturn(new PageImpl<>(List.of()));
 
         livrosService.getLivros(PAGE,SIZE,TITULO,null);
 
-        verify(livrosRepository).findByNomeContainingIgnoreCase(TITULO,PageRequest.of(PAGE, SIZE));
+        verify(livrosRepository).findByNomeContainingIgnoreCase(TITULO,PageRequest.of(PAGE, SIZE).withSort(Sort.Direction.ASC, "id"));
     }
 
     @Test
-    public void getLivrosTestComFiltroTituloEmprestimoTrue() {
+    void getLivrosTestComFiltroTituloEmprestimoTrue() {
         boolean ehEmprestado = true;
 
         when(livrosRepository
-                .findByNomeContainingIgnoreCaseAndEmprestado(TITULO,ehEmprestado,PageRequest.of(PAGE, SIZE)))
+                .findByNomeContainingIgnoreCaseAndEmprestado(TITULO,ehEmprestado,PageRequest.of(PAGE, SIZE).withSort(Sort.Direction.ASC, "id")))
                 .thenReturn(new PageImpl<>(List.of()));
 
         livrosService.getLivros(PAGE,SIZE,TITULO,ehEmprestado);
 
         verify(livrosRepository)
-                .findByNomeContainingIgnoreCaseAndEmprestado(TITULO,ehEmprestado,PageRequest.of(PAGE, SIZE));
+                .findByNomeContainingIgnoreCaseAndEmprestado(TITULO,ehEmprestado,PageRequest.of(PAGE, SIZE).withSort(Sort.Direction.ASC, "id"));
     }
 
     @Test
-    public void getLivrosTestComFiltroTituloEmprestimoFalse() {
+    void getLivrosTestComFiltroTituloEmprestimoFalse() {
         boolean ehEmprestado = false;
 
         when(livrosRepository
-                        .findByNomeContainingIgnoreCaseAndEmprestado(TITULO,ehEmprestado,PageRequest.of(PAGE, SIZE)))
+                        .findByNomeContainingIgnoreCaseAndEmprestado(TITULO,ehEmprestado,PageRequest.of(PAGE, SIZE).withSort(Sort.Direction.ASC, "id")))
                 .thenReturn(new PageImpl<>(List.of()));
 
 
         livrosService.getLivros(PAGE,SIZE,TITULO,ehEmprestado);
 
         verify(livrosRepository)
-                .findByNomeContainingIgnoreCaseAndEmprestado(TITULO,ehEmprestado,PageRequest.of(PAGE, SIZE));
+                .findByNomeContainingIgnoreCaseAndEmprestado(TITULO,ehEmprestado,PageRequest.of(PAGE, SIZE).withSort(Sort.Direction.ASC, "id"));
     }
 
     // =================================================================================================================
@@ -114,7 +115,7 @@ public class LivrosServiceTest {
     // =================================================================================================================
 
     @Test
-    public void getLivroTestLivroNaoExistente() {
+    void getLivroTestLivroNaoExistente() {
         when(livrosRepository.findById(1L))
                 .thenThrow(new RecursoNaoEncontradoException("livro não encontrado"));
 
@@ -123,7 +124,7 @@ public class LivrosServiceTest {
     }
 
     @Test
-    public void getLivroSucesso() {
+    void getLivroSucesso() {
         when(livrosRepository.findById(1L))
                 .thenReturn(Optional.of(new Livro(1L, "Senhro dos Anéis", true)));
 
@@ -135,7 +136,7 @@ public class LivrosServiceTest {
     // =================================================================================================================
 
     @Test
-    public void salvarLivroTestUsuarioNaoEhAdmin() {
+    void salvarLivroTestUsuarioNaoEhAdmin() {
         Authentication authentication = mock(Authentication.class);
         LivroRequest livroRequest = new LivroRequest();
 
@@ -146,7 +147,7 @@ public class LivrosServiceTest {
     }
 
     @Test
-    public void salvarLivroSemErros() {
+    void salvarLivroSemErros() {
         Authentication authentication = mock(Authentication.class);
         LivroRequest livroRequest = new LivroRequest(TITULO);
 
@@ -165,7 +166,7 @@ public class LivrosServiceTest {
     // =================================================================================================================
 
     @Test
-    public void atualizarLivroTestUsuarioNaoEhAdmin() {
+    void atualizarLivroTestUsuarioNaoEhAdmin() {
         Authentication authentication = mock(Authentication.class);
         LivroRequest livroRequest = new LivroRequest();
 
@@ -177,7 +178,7 @@ public class LivrosServiceTest {
     }
 
     @Test
-    public void atualizarLivroTestLivroNaoEncontrado() {
+    void atualizarLivroTestLivroNaoEncontrado() {
         Authentication authentication = mock(Authentication.class);
         LivroRequest livroRequest = new LivroRequest();
 
@@ -190,7 +191,7 @@ public class LivrosServiceTest {
     }
 
     @Test
-    public void atualizarLivroSucesso() {
+    void atualizarLivroSucesso() {
         Authentication authentication = mock(Authentication.class);
         LivroRequest livroRequest = new LivroRequest(TITULO);
 
@@ -208,7 +209,7 @@ public class LivrosServiceTest {
     // =================================================================================================================
 
     @Test
-    public void deletarLivroTestUsuarioNaoEhAdmin() {
+    void deletarLivroTestUsuarioNaoEhAdmin() {
         Authentication authentication = mock(Authentication.class);
 
         when(authentication.getAuthorities()).thenReturn(List.of());
@@ -218,7 +219,7 @@ public class LivrosServiceTest {
     }
 
     @Test
-    public void deletarLivroTestLivroNaoEncontrado() {
+    void deletarLivroTestLivroNaoEncontrado() {
         Authentication authentication = mock(Authentication.class);
 
         when(authentication.getAuthorities()).thenAnswer(_ -> List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));
@@ -230,7 +231,7 @@ public class LivrosServiceTest {
     }
 
     @Test
-    public void deletarLivroSucesso() {
+    void deletarLivroSucesso() {
         Authentication authentication = mock(Authentication.class);
 
         when(authentication.getAuthorities()).thenAnswer(_ -> List.of(new SimpleGrantedAuthority("ROLE_ADMIN")));

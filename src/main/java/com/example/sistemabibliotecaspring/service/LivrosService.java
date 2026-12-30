@@ -9,6 +9,7 @@ import com.example.sistemabibliotecaspring.repository.LivrosRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -24,7 +25,7 @@ public class LivrosService {
     }
 
     public Page<LivroResponse> getLivros(int page, int size, String titulo, Boolean ehEmprestado) {
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = PageRequest.of(page, size).withSort(Sort.Direction.ASC, "id");
         Page<Livro> paginaOriginal;
 
         if(titulo != null && ehEmprestado != null)
