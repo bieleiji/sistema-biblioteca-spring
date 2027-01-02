@@ -199,4 +199,15 @@ public class BuscarLivroIT {
         performGetLivrosWithPageAndSizeParamsAndDoTests(1, size, NOME_LIVRO_3);
 
     }
+
+    @Test
+    void filtroSemRetornoDeveRetornarVazio() throws Exception {
+        mockMvc.perform(get("/livros")
+                .param("titulo", "@")
+                .header("Authorization", "Bearer " + tokenService.gerarToken(getUsuario()))
+        )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.PageImpl.totalElements").value(0))
+                .andExpect(jsonPath("$.PageImpl.empty").value(true));
+    }
 }
